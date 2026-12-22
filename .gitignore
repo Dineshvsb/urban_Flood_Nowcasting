@@ -1,0 +1,42 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.cnf
+*.pem
+*.key
+credentials*.json
+secrets*.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Testing & caches
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+
+# Local databases & backups
+*.sqlite
+*.sqlite3
+*.db
+*.bak
+*.sql.gz
+
+# Logs & local runtime artifacts
+*.log
+logs/
+ml/artifacts/*.joblib
+ml/artifacts/*.pkl
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

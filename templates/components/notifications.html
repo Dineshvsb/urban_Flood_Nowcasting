@@ -1,0 +1,25 @@
+<div class="sc-dropdown">
+  <button type="button" class="btn-icon" data-dropdown-toggle aria-haspopup="true" aria-label="Notifications">
+    <i class="bi bi-bell-fill"></i>
+    <span class="notif-badge is-hidden" id="notifBadge">0</span>
+  </button>
+  <div class="sc-dropdown-panel notif-panel" role="menu" aria-label="Notifications">
+    <div class="dropdown-head" style="gap:0.5rem;">
+      <strong style="font-size:0.86rem;"><i class="bi bi-broadcast text-cyan"></i> Notifications</strong>
+      <div style="display:flex;align-items:center;gap:0.35rem;">
+        <button type="button" class="btn-outline-sc" style="padding:0.2rem 0.5rem;font-size:0.71rem;" id="notifMarkAllBtn" title="Mark all notifications read">
+          Mark all read
+        </button>
+        <button type="button" class="btn-icon" style="width:28px;height:28px;" id="notifRefreshBtn" title="Refresh notifications" aria-label="Refresh notifications">
+          <i class="bi bi-arrow-clockwise" style="font-size:0.85rem;"></i>
+        </button>
+      </div>
+    </div>
+    <div class="dropdown-list" id="notifList">
+      <div class="p-3"><div class="skeleton"></div></div>
+    </div>
+    <div style="border-top:1px solid var(--border-subtle);padding:0.55rem;text-align:center;">
+      <a href="{{ url_for('web.alerts_view') }}" style="font-size:0.8rem;font-weight:600;">Open Alert Center &rarr;</a>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,117 @@
+{% extends "app_layout.html" %}
+{% block title %}GIS Flood Monitoring Map{% endblock %}
+{% block extra_css %}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+{% endblock %}
+{% block content %}
+<div id="gisMapRoot">
+  <div class="dash-toolbar">
+    <div class="dash-filter-group">
+      <div class="dash-filter-item">
+        <label for="gisSearchInput">Search Location</label>
+        <input type="text" class="sc-input" id="gisSearchInput" placeholder="Gandhipuram, RS Puram...">
+      </div>
+      <div class="dash-filter-item">
+        <label for="gisRiskFilter">Risk Level</label>
+        <select class="sc-select" id="gisRiskFilter">
+          <option value="">All Risk Levels</option>
+          <option value="high">High (Red)</option>
+          <option value="medium">Medium (Orange)</option>
+          <option value="low">Low (Green)</option>
+          <option value="none">No Prediction (Grey)</option>
+        </select>
+      </div>
+      <div class="dash-filter-item">
+        <label for="gisLocationSelect">Select Location</label>
+        <select class="sc-select" id="gisLocationSelect">
+          <option value="">Choose station...</option>
+        </select>
+      </div>
+      <button type="button" class="btn-outline-sc" id="gisShowAllBtn" style="padding:0.48rem 0.85rem;font-size:0.83rem;">
+        <i class="bi bi-arrows-fullscreen"></i><span>Show All</span>
+      </button>
+    </div>
+
+    <div class="dash-action-group">
+      <span class="sc-badge sc-badge-cyan" id="gisMarkerCount">0 locations</span>
+      <span class="text-muted-sc" style="font-size:0.78rem;" id="gisLastUpdated">Updated: —</span>
+      <button type="button" class="btn-cyan" id="gisRefreshBtn" style="padding:0.48rem 0.9rem;font-size:0.83rem;">
+        <i class="bi bi-arrow-clockwise" id="gisRefreshIcon"></i><span>Refresh Map</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="sc-alert sc-alert-warning" id="gisErrorBanner" style="display:none;" role="alert">
+    <i class="bi bi-database-exclamation"></i>
+    <div id="gisErrorMessage"></div>
+  </div>
+
+  <div class="gis-layout">
+    <div class="gis-map-shell">
+      <div id="floodGisMap" aria-label="Interactive GIS Flood Monitoring Map"></div>
+      <div class="gis-legend" id="gisRiskLegend">
+        <strong style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em;color:#cbd5e1;">Risk Legend</strong>
+        <div class="gis-legend-row"><span class="gis-dot" style="background:#22C55E;"></span><span>Low Risk</span></div>
+        <div class="gis-legend-row"><span class="gis-dot" style="background:#F59E0B;"></span><span>Medium Risk</span></div>
+        <div class="gis-legend-row"><span class="gis-dot" style="background:#EF4444;"></span><span>High Risk (Pulsing)</span></div>
+        <div class="gis-legend-row"><span class="gis-dot" style="background:#94A3B8;"></span><span>No Prediction</span></div>
+      </div>
+    </div>
+
+    <aside class="sc-card" id="gisDetailsPanel" style="display:flex;flex-direction:column;justify-content:space-between;">
+      <div>
+        <div class="sc-card-header">
+          <h2 class="sc-card-title"><i class="bi bi-pin-map-fill text-cyan"></i> Location Details</h2>
+          <span class="sc-badge sc-badge-muted" id="gisDetailRiskBadge">Select Marker</span>
+        </div>
+
+        <div id="gisDetailEmpty" class="text-muted-sc" style="font-size:0.88rem;padding:1.25rem 0;">
+          Click any monitoring marker on the Coimbatore map (or choose a station from the dropdown) to inspect live rainfall, drainage level, flow rate, probability, and related alerts.
+        </div>
+
+        <div id="gisDetailContent" style="display:none;">
+          <h3 id="gisDetailName" style="margin:0 0 0.15rem;font-size:1.15rem;">—</h3>
+          <div id="gisDetailMeta" class="text-muted-sc" style="font-size:0.78rem;margin-bottom:0.9rem;">—</div>
+
+          <div class="grid-2" style="gap:0.65rem;margin-bottom:0.9rem;">
+            <div class="gis-detail-stat">
+              <div class="gis-detail-stat-label">Rainfall</div>
+              <div class="gis-detail-stat-val text-cyan" id="gisDetailRainfall">—</div>
+            </div>
+            <div class="gis-detail-stat">
+              <div class="gis-detail-stat-label">Drainage Level</div>
+              <div class="gis-detail-stat-val" id="gisDetailWaterLevel">—</div>
+            </div>
+            <div class="gis-detail-stat">
+              <div class="gis-detail-stat-label">Flow Rate</div>
+              <div class="gis-detail-stat-val" id="gisDetailFlowRate">—</div>
+            </div>
+            <div class="gis-detail-stat">
+              <div class="gis-detail-stat-label">Flood Probability</div>
+              <div class="gis-detail-stat-val" id="gisDetailProbability">—</div>
+            </div>
+          </div>
+
+          <div class="gis-detail-stat mb-3">
+            <div class="gis-detail-stat-label">Latest Prediction Time</div>
+            <div style="font-size:0.84rem;margin-top:0.2rem;" id="gisDetailPredTime">—</div>
+          </div>
+
+          <div style="margin-bottom:0.9rem;">
+            <div class="sc-label" style="margin-bottom:0.45rem;">Related Alerts</div>
+            <div id="gisDetailAlerts" class="text-muted-sc" style="font-size:0.82rem;">No active alerts.</div>
+          </div>
+        </div>
+      </div>
+
+      <a href="#" class="btn-cyan" id="gisOpenFullDetailBtn" style="width:100%;display:none;">
+        <i class="bi bi-box-arrow-up-right"></i><span>Open Complete Location Details</span>
+      </a>
+    </aside>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
+  <script src="{{ url_for('static', filename='js/gis_map.js') }}" defer></script>
+{% endblock %}

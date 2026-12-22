@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block body %}
+<div class="app-shell">
+  {% include "components/sidebar.html" %}
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+  <div class="app-main">
+    {% include "components/header.html" %}
+    <main class="app-content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

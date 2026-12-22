@@ -1,0 +1,89 @@
+<aside class="sc-sidebar" aria-label="Primary Navigation">
+  <div class="sidebar-brand">
+    <a href="{{ url_for('web.dashboard') }}" class="brand-link">
+      <span class="brand-mark"><i class="bi bi-water"></i></span>
+      <span class="brand-text-wrap">
+        <span class="brand-title">UrbanFlood IQ</span>
+        <span class="brand-sub">Disaster Intel</span>
+      </span>
+    </a>
+    <button type="button" class="btn-icon desktop-collapse-btn" id="sidebarCollapseBtn" title="Toggle sidebar" aria-label="Toggle sidebar">
+      <i class="bi bi-layout-sidebar-inset"></i>
+    </button>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Operations</div>
+    <a href="{{ url_for('web.dashboard') }}" class="sidebar-link {% if active_page == 'dashboard' %}active{% endif %}">
+      <i class="bi bi-grid-1x2-fill"></i><span>Dashboard</span>
+    </a>
+    <a href="{{ url_for('web.gis_map_view') }}" class="sidebar-link {% if active_page == 'map' %}active{% endif %}">
+      <i class="bi bi-map-fill"></i><span>GIS Flood Map</span>
+    </a>
+    <a href="{{ url_for('web.locations_view') }}" class="sidebar-link {% if active_page == 'locations' %}active{% endif %}">
+      <i class="bi bi-geo-alt-fill"></i><span>Monitoring Zones</span>
+    </a>
+    <a href="{{ url_for('web.rainfall_view') }}" class="sidebar-link {% if active_page == 'rainfall' %}active{% endif %}">
+      <i class="bi bi-cloud-rain-heavy-fill"></i><span>Rainfall</span>
+    </a>
+    <a href="{{ url_for('web.drainage_view') }}" class="sidebar-link {% if active_page == 'drainage' %}active{% endif %}">
+      <i class="bi bi-diagram-3-fill"></i><span>Drainage Network</span>
+    </a>
+    <a href="{{ url_for('web.predictions_view') }}" class="sidebar-link {% if active_page == 'predictions' %}active{% endif %}">
+      <i class="bi bi-activity"></i><span>Flood Nowcasts</span>
+    </a>
+    <a href="{{ url_for('web.alerts_view') }}" class="sidebar-link {% if active_page == 'alerts' %}active{% endif %}">
+      <i class="bi bi-bell-fill"></i><span>Flood Alerts</span>
+    </a>
+    <a href="{{ url_for('web.weather_view') }}" class="sidebar-link {% if active_page == 'weather' %}active{% endif %}">
+      <i class="bi bi-cloud-sun-fill"></i><span>Weather Context</span>
+    </a>
+
+    {% if current_user and current_user.role in ('admin', 'operator') %}
+      <div class="nav-section-label">Intelligence</div>
+      <a href="{{ url_for('web.admin_history_view') }}" class="sidebar-link {% if active_page == 'admin_history' %}active{% endif %}">
+        <i class="bi bi-clock-history"></i><span>Flood History</span>
+      </a>
+    {% endif %}
+
+    {% if current_user and current_user.role == 'admin' %}
+      <div class="nav-section-label">Administration</div>
+      <a href="{{ url_for('web.admin_dashboard') }}" class="sidebar-link {% if active_page == 'admin' %}active{% endif %}">
+        <i class="bi bi-shield-lock-fill"></i><span>Admin Console</span>
+      </a>
+      <a href="{{ url_for('web.admin_users_view') }}" class="sidebar-link {% if active_page == 'admin_users' %}active{% endif %}">
+        <i class="bi bi-people-fill"></i><span>Users &amp; Roles</span>
+      </a>
+      <a href="{{ url_for('web.admin_config_view') }}" class="sidebar-link {% if active_page == 'admin_config' %}active{% endif %}">
+        <i class="bi bi-sliders"></i><span>Thresholds</span>
+      </a>
+      <a href="{{ url_for('web.admin_reports_view') }}" class="sidebar-link {% if active_page == 'admin_reports' %}active{% endif %}">
+        <i class="bi bi-file-earmark-pdf-fill"></i><span>Reports (CSV/PDF)</span>
+      </a>
+      <a href="{{ url_for('web.admin_logs_view') }}" class="sidebar-link {% if active_page == 'admin_logs' %}active{% endif %}">
+        <i class="bi bi-journal-text"></i><span>Audit Logs</span>
+      </a>
+    {% endif %}
+
+    <div class="nav-section-label">Account</div>
+    <a href="{{ url_for('web.profile') }}" class="sidebar-link {% if active_page == 'profile' %}active{% endif %}">
+      <i class="bi bi-person-badge-fill"></i><span>Profile &amp; Security</span>
+    </a>
+    <a href="{{ url_for('web.landing') }}" class="sidebar-link">
+      <i class="bi bi-house-door-fill"></i><span>Public Portal</span>
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div style="display:flex;align-items:center;gap:0.5rem;">
+      <span class="pulse-dot"></span>
+      <span class="footer-status-text text-muted-sc" style="font-size:0.76rem;">Phase 3 · UI &amp; Auth</span>
+    </div>
+    <form method="post" action="{{ url_for('web.logout') }}" style="margin:0;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn-icon" title="Sign out" aria-label="Sign out">
+        <i class="bi bi-box-arrow-right"></i>
+      </button>
+    </form>
+  </div>
+</aside>

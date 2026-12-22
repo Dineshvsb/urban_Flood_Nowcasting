@@ -1,0 +1,64 @@
+{% extends "app_layout.html" %}
+{% block title %}Location Details{% endblock %}
+{% block content %}
+<div id="locationDetailRoot" data-location-id="{{ location_id }}">
+  <div style="margin-bottom:1rem;display:flex;gap:0.65rem;flex-wrap:wrap;">
+    <a href="{{ url_for('web.gis_map_view') }}" class="btn-outline-sc"><i class="bi bi-map"></i> Back to GIS Map</a>
+    <a href="{{ url_for('web.locations_view') }}" class="btn-outline-sc"><i class="bi bi-list-ul"></i> All Locations</a>
+    <a href="{{ url_for('web.predictions_view') }}" class="btn-cyan"><i class="bi bi-lightning-charge"></i> Run Prediction</a>
+  </div>
+
+  <div class="sc-card mb-4" id="locDetailHeader">
+    <div class="skeleton" style="height:36px;"></div>
+  </div>
+
+  <div class="kpi-grid mb-4" id="locDetailStats">
+    <div class="kpi-card"><div class="kpi-label">Latest Rainfall</div><div class="kpi-value" id="ldRain">—</div></div>
+    <div class="kpi-card"><div class="kpi-label">Water Level</div><div class="kpi-value" id="ldWater">—</div></div>
+    <div class="kpi-card"><div class="kpi-label">Flow Rate</div><div class="kpi-value" id="ldFlow">—</div></div>
+    <div class="kpi-card"><div class="kpi-label">Flood Probability</div><div class="kpi-value" id="ldProb">—</div></div>
+  </div>
+
+  <div class="sc-card">
+    <div class="sc-card-header">
+      <h2 class="sc-card-title"><i class="bi bi-bell-fill text-red"></i> Related Flood Alerts</h2>
+    </div>
+    <div id="ldAlertsBody" class="text-muted-sc">Loading...</div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  const id = document.getElementById("locationDetailRoot").getAttribute("data-location-id");
+  const { apiFetch, escapeHtml, formatTime, badgeForRisk } = window.UFI;
+  try {
+    const res = await apiFetch(`/api/v1/locations/${id}`);
+    const d = res.data || {};
+    document.getElementById("locDetailHeader").innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">
+        <div>
+          <span class="sc-badge sc-badge-cyan mb-2">${escapeHtml(d.code)}</span>
+          <h2 style="margin:0.2rem 0;font-size:1.35rem;">${escapeHtml(d.name)}</h2>
+          <div class="text-muted-sc" style="font-size:0.84rem;">${escapeHtml(d.district || "—")} · Coords: (${escapeHtml(d.latitude)}, ${escapeHtml(d.longitude)}) · Capacity: ${escapeHtml(d.drainage_capacity_lps)} L/s · Elevation: ${escapeHtml(d.elevation_m)} m</div>
+        </div>
+        <span class="sc-badge ${d.is_active ? "sc-badge-green" : "sc-badge-muted"}">${d.is_active ? "Active" : "Inactive"}</span>
+      </div>`;
+    document.getElementById("ldRain").textContent = d.latest_rainfall ? `${Number(d.latest_rainfall.rainfall_mm_hr).toFixed(1)} mm/h` : "—";
+    document.getElementById("ldWater").textContent = d.latest_drainage ? `${Number(d.latest_drainage.water_level_cm).toFixed(1)} cm` : "—";
+    document.getElementById("ldFlow").textContent = d.latest_drainage ? `${Number(d.latest_drainage.flow_rate_lps).toFixed(0)} L/s` : "—";
+    document.getElementById("ldProb").textContent = d.latest_prediction ? `${(Number(d.latest_prediction.overflow_probability) * 100).toFixed(1)}%` : "—";
+    const alerts = d.related_alerts || [];
+    document.getElementById("ldAlertsBody").innerHTML = alerts.length
+      ? alerts.map((a) => `
+          <div style="padding:0.75rem;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;">
+            <div>${badgeForRisk(a.severity)} ${badgeForRisk(a.status)} <strong style="margin-left:0.4rem;">${escapeHtml(a.title)}</strong><div class="text-muted-sc" style="font-size:0.8rem;margin-top:0.2rem;">${escapeHtml(a.message)}</div></div>
+            <span class="text-muted-sc" style="font-size:0.76rem;">${formatTime(a.triggered_at)}</span>
+          </div>`).join("")
+      : `<div class="text-muted-sc py-2">No alerts recorded for this location.</div>`;
+  } catch (err) {
+    document.getElementById("locDetailHeader").innerHTML = `<div class="text-orange"><i class="bi bi-database-exclamation"></i> ${escapeHtml(err.message)}</div>`;
+  }
+});
+</script>
+{% endblock %}

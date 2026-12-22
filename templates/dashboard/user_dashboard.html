@@ -1,0 +1,260 @@
+{% extends "app_layout.html" %}
+{% block title %}Interactive Flood Monitoring Dashboard{% endblock %}
+{% block content %}
+<div id="interactiveDashboardRoot" data-user-role="{{ current_user.role if current_user else 'viewer' }}">
+  <div class="sc-alert sc-alert-warning" id="dashErrorBanner" style="display:none;" role="alert">
+    <i class="bi bi-database-exclamation"></i>
+    <div style="flex:1;" id="dashErrorMessage"></div>
+    <button type="button" class="btn-outline-sc" style="padding:0.3rem 0.7rem;font-size:0.78rem;" id="dashRetryBtn">Retry</button>
+  </div>
+
+  <!-- Filter & Action Toolbar -->
+  <div class="dash-toolbar">
+    <div class="dash-filter-group">
+      <div class="dash-filter-item">
+        <label for="dashLocationFilter">Monitoring Location</label>
+        <select class="sc-select" id="dashLocationFilter">
+          <option value="">All Active Zones</option>
+        </select>
+      </div>
+
+      <div class="dash-filter-item">
+        <label>Window</label>
+        <div class="preset-chips" role="group" aria-label="Time window presets">
+          <button type="button" class="preset-chip" data-hours="6">6h</button>
+          <button type="button" class="preset-chip active" data-hours="24">24h</button>
+          <button type="button" class="preset-chip" data-hours="72">72h</button>
+          <button type="button" class="preset-chip" data-hours="168">7d</button>
+        </div>
+      </div>
+
+      <div class="dash-filter-item">
+        <label for="dashStartFilter">From</label>
+        <input type="datetime-local" class="sc-input" id="dashStartFilter">
+      </div>
+
+      <div class="dash-filter-item">
+        <label for="dashEndFilter">To</label>
+        <input type="datetime-local" class="sc-input" id="dashEndFilter">
+      </div>
+
+      <button type="button" class="btn-outline-sc" id="dashApplyFiltersBtn" style="padding:0.48rem 0.85rem;font-size:0.83rem;">
+        <i class="bi bi-funnel"></i><span>Apply</span>
+      </button>
+      <button type="button" class="btn-outline-sc" id="dashClearFiltersBtn" style="padding:0.48rem 0.75rem;font-size:0.83rem;">
+        Clear
+      </button>
+    </div>
+
+    <div class="dash-action-group">
+      <span class="text-muted-sc" style="font-size:0.78rem;" id="dashLastUpdated">
+        <i class="bi bi-clock"></i> Updated: —
+      </span>
+      <button type="button" class="auto-refresh-pill active" id="dashAutoRefreshToggle" aria-pressed="true" title="Toggle 30-second auto-refresh">
+        <span class="pulse-dot"></span><span id="dashCountdownLabel">Auto 30s</span>
+      </button>
+      <button type="button" class="btn-outline-sc" id="dashExportCsvBtn" style="padding:0.48rem 0.85rem;font-size:0.83rem;">
+        <i class="bi bi-download"></i><span>Export CSV</span>
+      </button>
+      <button type="button" class="btn-outline-sc" id="dashRefreshBtn" style="padding:0.48rem 0.85rem;font-size:0.83rem;">
+        <i class="bi bi-arrow-clockwise" id="dashRefreshIcon"></i><span>Refresh</span>
+      </button>
+      {% if current_user and current_user.role in ('admin', 'operator') %}
+      <button type="button" class="btn-cyan" id="dashRunNowcastBtn" style="padding:0.48rem 0.95rem;font-size:0.83rem;">
+        <i class="bi bi-lightning-charge-fill"></i><span>Run Nowcast</span>
+      </button>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- 6 Clickable KPI Cards -->
+  <div class="kpi-grid-6 mb-4">
+    <button type="button" class="kpi-card-btn" style="--kpi-accent:var(--accent-cyan);" data-kpi-target="cardRainChart" data-kpi-href="{{ url_for('web.rainfall_view') }}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;">
+        <div>
+          <div class="kpi-label">Current Rainfall</div>
+          <div class="kpi-value" id="kpiRainfall">—</div>
+          <div class="kpi-sub" id="kpiRainfallSub">Awaiting database reading</div>
+          <div class="kpi-link-hint"><i class="bi bi-graph-up"></i> Focus rainfall chart</div>
+        </div>
+        <div class="kpi-icon"><i class="bi bi-cloud-rain-heavy-fill"></i></div>
+      </div>
+    </button>
+
+    <button type="button" class="kpi-card-btn" style="--kpi-accent:var(--accent-blue);" data-kpi-target="cardDrainageChart" data-kpi-href="{{ url_for('web.drainage_view') }}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;">
+        <div>
+          <div class="kpi-label">Drainage Water Level</div>
+          <div class="kpi-value" id="kpiDrainage">—</div>
+          <div class="kpi-sub" id="kpiDrainageSub">Awaiting sensor reading</div>
+          <div class="kpi-link-hint"><i class="bi bi-water"></i> Focus water-level chart</div>
+        </div>
+        <div class="kpi-icon" style="background:var(--accent-blue-soft);color:var(--accent-blue);"><i class="bi bi-diagram-3-fill"></i></div>
+      </div>
+    </button>
+
+    <button type="button" class="kpi-card-btn" style="--kpi-accent:var(--status-orange);" data-kpi-target="cardProbabilityChart" data-kpi-href="{{ url_for('web.predictions_view') }}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;">
+        <div>
+          <div class="kpi-label">Flood Probability</div>
+          <div class="kpi-value" id="kpiProbability">—</div>
+          <div class="kpi-sub" id="kpiProbabilitySub">Max basin overflow chance</div>
+          <div class="kpi-link-hint"><i class="bi bi-bar-chart-fill"></i> Focus location chart</div>
+        </div>
+        <div class="kpi-icon" style="background:var(--status-orange-soft);color:var(--status-orange);"><i class="bi bi-speedometer2"></i></div>
+      </div>
+    </button>
+
+    <button type="button" class="kpi-card-btn" style="--kpi-accent:var(--status-green);" id="kpiRiskCard" data-kpi-target="cardRiskChart">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;">
+        <div>
+          <div class="kpi-label">Flood Risk Level</div>
+          <div class="kpi-value" id="kpiRiskLevel" style="font-size:1.5rem;">—</div>
+          <div class="kpi-sub" id="kpiRiskSub">Highest coupled basin risk</div>
+          <div class="kpi-link-hint"><i class="bi bi-pie-chart-fill"></i> Focus risk breakdown</div>
+        </div>
+        <div class="kpi-icon" style="background:var(--status-green-soft);color:var(--status-green);" id="kpiRiskIcon"><i class="bi bi-shield-check"></i></div>
+      </div>
+    </button>
+
+    <button type="button" class="kpi-card-btn" style="--kpi-accent:var(--accent-cyan);" data-kpi-nav="{{ url_for('web.locations_view') }}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;">
+        <div>
+          <div class="kpi-label">Monitoring Locations</div>
+          <div class="kpi-value" id="kpiLocations">—</div>
+          <div class="kpi-sub" id="kpiLocationsSub">Active drainage basins</div>
+          <div class="kpi-link-hint"><i class="bi bi-geo-alt"></i> Open locations view</div>
+        </div>
+        <div class="kpi-icon"><i class="bi bi-geo-alt-fill"></i></div>
+      </div>
+    </button>
+
+    <button type="button" class="kpi-card-btn" style="--kpi-accent:var(--status-red);" data-kpi-target="cardAlertsPanel" data-kpi-href="{{ url_for('web.alerts_view') }}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;">
+        <div>
+          <div class="kpi-label">Unresolved Alerts</div>
+          <div class="kpi-value" id="kpiAlerts">—</div>
+          <div class="kpi-sub" id="kpiAlertsSub">Active &amp; acknowledged</div>
+          <div class="kpi-link-hint"><i class="bi bi-bell"></i> Focus recent alerts</div>
+        </div>
+        <div class="kpi-icon" style="background:var(--status-red-soft);color:var(--status-red);"><i class="bi bi-exclamation-triangle-fill"></i></div>
+      </div>
+    </button>
+  </div>
+
+  <!-- Interactive Charts Row 1 -->
+  <div class="grid-main-side mb-4">
+    <div class="sc-card chart-card" id="cardRainChart">
+      <div class="sc-card-header">
+        <h2 class="sc-card-title"><i class="bi bi-cloud-rain text-cyan"></i> Rainfall History (mm/h)</h2>
+        <span class="sc-badge sc-badge-cyan" id="rainChartBadge">Live Series</span>
+      </div>
+      <div class="chart-canvas-wrap">
+        <canvas id="rainfallHistoryChart" aria-label="Rainfall history line chart"></canvas>
+        <div class="chart-empty-state" id="rainChartEmpty">
+          <i class="bi bi-cloud-slash" style="font-size:1.6rem;margin-bottom:0.4rem;"></i>
+          <div>No rainfall records found for the selected location and date range.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sc-card chart-card" id="cardRiskChart">
+      <div class="sc-card-header">
+        <h2 class="sc-card-title"><i class="bi bi-pie-chart-fill text-orange"></i> Flood Risk Distribution</h2>
+        <span class="sc-badge sc-badge-blue" id="riskChartTotal">0 zones</span>
+      </div>
+      <div class="chart-canvas-wrap">
+        <canvas id="floodRiskChart" aria-label="Flood risk doughnut chart"></canvas>
+        <div class="chart-empty-state" id="riskChartEmpty">
+          <i class="bi bi-shield-exclamation" style="font-size:1.6rem;margin-bottom:0.4rem;"></i>
+          <div>No flood predictions stored yet. Run a nowcast to populate risk distribution.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Charts Row 2 -->
+  <div class="grid-2 mb-4">
+    <div class="sc-card chart-card" id="cardDrainageChart">
+      <div class="sc-card-header">
+        <h2 class="sc-card-title"><i class="bi bi-water text-blue"></i> Drainage Water Level &amp; Load</h2>
+        <span class="sc-badge sc-badge-blue">cm &amp; %</span>
+      </div>
+      <div class="chart-canvas-wrap">
+        <canvas id="drainageLevelChart" aria-label="Drainage water-level chart"></canvas>
+        <div class="chart-empty-state" id="drainageChartEmpty">
+          <i class="bi bi-droplet" style="font-size:1.6rem;margin-bottom:0.4rem;"></i>
+          <div>No drainage water-level readings in the selected range.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sc-card chart-card" id="cardProbabilityChart">
+      <div class="sc-card-header">
+        <h2 class="sc-card-title"><i class="bi bi-bar-chart-steps text-cyan"></i> Location-Wise Flood Probability</h2>
+        <span class="sc-badge sc-badge-muted">Click bar to filter</span>
+      </div>
+      <div class="chart-canvas-wrap">
+        <canvas id="locationProbChart" aria-label="Location-wise flood probability chart"></canvas>
+        <div class="chart-empty-state" id="probChartEmpty">
+          <i class="bi bi-bar-chart" style="font-size:1.6rem;margin-bottom:0.4rem;"></i>
+          <div>No location prediction probabilities available yet.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Zones Table + Alerts + Activity -->
+  <div class="grid-main-side mb-4">
+    <div class="sc-card">
+      <div class="sc-card-header">
+        <h2 class="sc-card-title"><i class="bi bi-table text-cyan"></i> Basin Telemetry Snapshot</h2>
+        <a href="{{ url_for('web.locations_view') }}" style="font-size:0.82rem;font-weight:600;">Manage Zones &rarr;</a>
+      </div>
+      <div class="sc-table-wrap">
+        <table class="sc-table">
+          <thead>
+            <tr>
+              <th>Zone</th>
+              <th>Rainfall</th>
+              <th>Water Level</th>
+              <th>Utilization</th>
+              <th>Risk</th>
+              <th>Overflow Prob.</th>
+            </tr>
+          </thead>
+          <tbody id="dashZonesBody">
+            <tr><td colspan="6" class="py-4"><div class="skeleton"></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="sc-card chart-card" id="cardAlertsPanel">
+      <div class="sc-card-header">
+        <h2 class="sc-card-title"><i class="bi bi-bell-fill text-red"></i> Recent Alerts</h2>
+        <a href="{{ url_for('web.alerts_view') }}" style="font-size:0.82rem;font-weight:600;">Alert Center &rarr;</a>
+      </div>
+      <div id="dashAlertsList">
+        <div class="skeleton mb-2" style="height:64px;"></div>
+        <div class="skeleton" style="height:64px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sc-card">
+    <div class="sc-card-header">
+      <h2 class="sc-card-title"><i class="bi bi-clock-history text-cyan"></i> Recent Operational Activity</h2>
+      <span class="sc-badge sc-badge-muted" id="dashActivityScope">Live Log</span>
+    </div>
+    <div id="dashActivityList">
+      <div class="skeleton mb-2"></div>
+      <div class="skeleton"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
+{% endblock %}

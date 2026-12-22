@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}500 Server Error{% endblock %}
+{% block body %}
+<div class="auth-form-pane" style="min-height:100vh;">
+  <div class="auth-card" style="text-align:center;">
+    <div class="sc-badge sc-badge-red mb-3">HTTP {{ status_code or 500 }} · System Error</div>
+    <h1 style="margin:0.4rem 0;font-size:1.6rem;">Something Went Wrong</h1>
+    <p class="text-muted-sc">{{ error_message or "An unexpected server error occurred. Please try again." }}</p>
+    <div style="display:flex;justify-content:center;gap:0.75rem;margin-top:1.4rem;">
+      <a href="{{ url_for('web.landing') }}" class="btn-cyan">Return Home</a>
+      <a href="{{ url_for('web.dashboard') }}" class="btn-outline-sc">Dashboard</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

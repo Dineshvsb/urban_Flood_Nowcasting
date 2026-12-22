@@ -1,0 +1,182 @@
+{% extends "app_layout.html" %}
+{% block title %}ML Flood Prediction Engine{% endblock %}
+{% block content %}
+<div id="predictionEngineRoot" data-user-role="{{ current_user.role if current_user else 'viewer' }}">
+  <!-- Honest Prototype / Model Status Banner -->
+  <div class="sc-alert sc-alert-warning" id="mlModeBanner" role="status">
+    <i class="bi bi-cpu-fill"></i>
+    <div style="flex:1;" id="mlModeBannerText">Loading prediction engine metadata...</div>
+    <span class="sc-badge sc-badge-orange" id="mlVersionBadge">—</span>
+  </div>
+
+  <div class="grid-main-side mb-4">
+    <!-- Input Form -->
+    <div class="sc-card">
+      <div class="sc-card-header">
+        <h2 class="sc-card-title"><i class="bi bi-sliders text-cyan"></i> Prediction Inputs</h2>
+        <span class="sc-badge sc-badge-blue" id="predThresholdLegend">Low 0–34 · Med 35–69 · High 70–100</span>
+      </div>
+
+      <form id="predictionForm" novalidate>
+        <div class="grid-2" style="gap:0.85rem;">
+          <div class="mb-3">
+            <label class="sc-label" for="predLocation">Monitoring Location</label>
+            <select class="sc-select" id="predLocation" required>
+              <option value="">Select zone...</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="sc-label" for="predHorizon">Forecast Horizon (min)</label>
+            <select class="sc-select" id="predHorizon">
+              <option value="30">30 minutes</option>
+              <option value="60" selected>60 minutes</option>
+              <option value="120">120 minutes</option>
+              <option value="180">180 minutes</option>
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="sc-label" for="predRainfall">Rainfall Intensity (mm/h)</label>
+            <input type="number" step="0.1" min="0" max="1000" class="sc-input" id="predRainfall" placeholder="e.g. 42.5" required>
+          </div>
+          <div class="mb-3">
+            <label class="sc-label" for="predWaterLevel">Drainage Water Level (cm)</label>
+            <input type="number" step="0.1" min="0" max="2000" class="sc-input" id="predWaterLevel" placeholder="e.g. 38.0" required>
+          </div>
+
+          <div class="mb-3">
+            <label class="sc-label" for="predFlowRate">Drainage Flow Rate (L/s)</label>
+            <input type="number" step="1" min="0" class="sc-input" id="predFlowRate" placeholder="e.g. 950" required>
+          </div>
+          <div class="mb-3">
+            <label class="sc-label" for="predBlockage">Blockage Status</label>
+            <select class="sc-select" id="predBlockage">
+              <option value="clear">Clear</option>
+              <option value="partial">Partial</option>
+              <option value="blocked">Blocked</option>
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="sc-label" for="predBlockagePct">Blockage % (optional)</label>
+            <input type="number" step="1" min="0" max="100" class="sc-input" id="predBlockagePct" value="0">
+          </div>
+          <div class="mb-3">
+            <label class="sc-label" for="predHistCount">Historical Flood Events (optional)</label>
+            <input type="number" step="1" min="0" class="sc-input" id="predHistCount" placeholder="Auto from DB if blank">
+          </div>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:0.65rem;margin-top:0.4rem;">
+          <button type="submit" class="btn-cyan" id="runPredictionBtn">
+            <i class="bi bi-lightning-charge-fill"></i><span>Run Prediction</span>
+          </button>
+          {% if current_user and current_user.role in ('admin', 'operator') %}
+          <button type="button" class="btn-outline-sc" id="savePredictionBtn" disabled>
+            <i class="bi bi-database-add"></i><span>Save Prediction</span>
+          </button>
+          {% endif %}
+          <button type="button" class="btn-outline-sc" id="exportPredictionsBtn">
+            <i class="bi bi-download"></i><span>Export Report</span>
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Result Probability Gauge & Explanation -->
+    <div class="sc-card" style="display:flex;flex-direction:column;justify-content:space-between;">
+      <div>
+        <div class="sc-card-header">
+          <h2 class="sc-card-title"><i class="bi bi-speedometer2 text-cyan"></i> Flood Probability Gauge</h2>
+          <span class="sc-badge sc-badge-muted" id="predRiskBadge">Awaiting Run</span>
+        </div>
+
+        <div style="width:210px;height:122px;margin:0.75rem auto;position:relative;">
+          <svg viewBox="0 0 210 122" width="210" height="122" aria-label="Flood probability gauge">
+            <path d="M 20 108 A 85 85 0 0 1 190 108" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="16" stroke-linecap="round"/>
+            <path id="predGaugeArc" d="M 20 108 A 85 85 0 0 1 190 108" fill="none" stroke="#22C7D9" stroke-width="16" stroke-linecap="round"
+                  stroke-dasharray="267" stroke-dashoffset="267" style="transition:stroke-dashoffset 0.55s ease, stroke 0.3s ease;"/>
+          </svg>
+          <div style="position:absolute;bottom:8px;left:0;right:0;text-align:center;">
+            <div id="predProbText" style="font-size:2rem;font-weight:800;line-height:1;" class="tabular-nums">—</div>
+            <div class="text-muted-sc" style="font-size:0.74rem;margin-top:0.2rem;">Flood probability</div>
+          </div>
+        </div>
+
+        <div style="background:var(--bg-input);border:1px solid var(--border-subtle);border-radius:var(--radius-sm);padding:0.9rem;font-size:0.85rem;">
+          <div style="font-weight:600;margin-bottom:0.35rem;"><i class="bi bi-info-circle text-cyan"></i> Prediction Explanation</div>
+          <div id="predExplanation" class="text-muted-sc">Select a monitoring zone, enter rainfall and drainage values, and click <strong>Run Prediction</strong>.</div>
+          <div id="predTimestamp" class="text-muted-sc" style="font-size:0.74rem;margin-top:0.55rem;">Timestamp: —</div>
+        </div>
+      </div>
+
+      <div id="predLimitationsBox" class="text-muted-sc" style="font-size:0.76rem;margin-top:0.9rem;border-top:1px solid var(--border-subtle);padding-top:0.65rem;">
+        Prototype thresholds are configurable in Admin → Threshold Config and must be validated before operational use.
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts Row -->
+  <div class="grid-2 mb-4">
+    <div class="sc-card">
+      <div class="sc-card-header">
+        <h2 class="sc-card-title"><i class="bi bi-bar-chart-steps text-cyan"></i> Contributing Factors (%)</h2>
+      </div>
+      <div class="chart-canvas-wrap">
+        <canvas id="predFactorsChart" aria-label="Contributing factor chart"></canvas>
+        <div class="chart-empty-state visible" id="predFactorsEmpty">Run a prediction to inspect contributing factor weights.</div>
+      </div>
+    </div>
+
+    <div class="sc-card">
+      <div class="sc-card-header">
+        <h2 class="sc-card-title"><i class="bi bi-graph-up-arrow text-blue"></i> Historical Prediction Comparison</h2>
+      </div>
+      <div class="chart-canvas-wrap">
+        <canvas id="predHistoryChart" aria-label="Historical prediction comparison chart"></canvas>
+        <div class="chart-empty-state" id="predHistoryEmpty">No saved predictions recorded for this location yet.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Model Info & Recent History Table -->
+  <div class="grid-main-side">
+    <div class="sc-card">
+      <div class="sc-card-header">
+        <h2 class="sc-card-title"><i class="bi bi-clock-history text-cyan"></i> Saved Predictions History</h2>
+        <span class="sc-badge sc-badge-cyan" id="predHistCountBadge">0 records</span>
+      </div>
+      <div class="sc-table-wrap">
+        <table class="sc-table">
+          <thead>
+            <tr>
+              <th>Created</th>
+              <th>Zone</th>
+              <th>Probability</th>
+              <th>Risk</th>
+              <th>Pred. Depth</th>
+              <th>Model Version</th>
+            </tr>
+          </thead>
+          <tbody id="predHistoryBody">
+            <tr><td colspan="6" class="py-4"><div class="skeleton"></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="sc-card">
+      <div class="sc-card-header">
+        <h2 class="sc-card-title"><i class="bi bi-journal-code text-cyan"></i> Model Version Tracker</h2>
+      </div>
+      <div id="modelInfoPanel" style="font-size:0.84rem;" class="text-muted-sc">
+        Loading active model status...
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+  <script src="{{ url_for('static', filename='js/predictions.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,145 @@
+{% extends "app_layout.html" %}
+{% block title %}Drainage Monitoring{% endblock %}
+{% block content %}
+<div id="drainageRoot" data-user-role="{{ current_user.role if current_user else 'viewer' }}">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem;margin-bottom:1rem;">
+    <div class="origin-legend" id="drainThresholdsBar">
+      <span class="sc-badge sc-badge-green">Normal</span>
+      <span class="sc-badge sc-badge-orange">Warning</span>
+      <span class="sc-badge sc-badge-red">Critical</span>
+      <span class="sc-badge sc-badge-blocked">Blocked</span>
+      <span class="text-muted-sc" id="drainThresholdText">Loading configured thresholds...</span>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:0.55rem;">
+      <button type="button" class="btn-outline-sc" id="drainExportBtn" style="padding:0.48rem 0.85rem;font-size:0.83rem;">
+        <i class="bi bi-download"></i><span>Export CSV</span>
+      </button>
+      <button type="button" class="btn-outline-sc" id="drainRefreshBtn" style="padding:0.48rem 0.85rem;font-size:0.83rem;">
+        <i class="bi bi-arrow-clockwise"></i><span>Refresh</span>
+      </button>
+      {% if current_user and current_user.role in ('admin', 'operator') %}
+      <button type="button" class="btn-cyan" id="drainAddBtn" style="padding:0.48rem 0.95rem;font-size:0.83rem;">
+        <i class="bi bi-plus-lg"></i><span>Add Measurement</span>
+      </button>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Condition Counts -->
+  <div class="kpi-grid mb-4">
+    <div class="kpi-card" style="--kpi-accent:var(--status-green);"><div class="kpi-label">Normal</div><div class="kpi-value text-green" id="condNormalCount">0</div><div class="kpi-sub">Within safe thresholds</div></div>
+    <div class="kpi-card" style="--kpi-accent:var(--status-orange);"><div class="kpi-label">Warning</div><div class="kpi-value text-orange" id="condWarningCount">0</div><div class="kpi-sub">Elevated level or blockage</div></div>
+    <div class="kpi-card" style="--kpi-accent:var(--status-red);"><div class="kpi-label">Critical</div><div class="kpi-value text-red" id="condCriticalCount">0</div><div class="kpi-sub">Near capacity / pump fault</div></div>
+    <div class="kpi-card" style="--kpi-accent:#b91c1c;"><div class="kpi-label">Blocked</div><div class="kpi-value" style="color:#fca5a5;" id="condBlockedCount">0</div><div class="kpi-sub">Severe obstruction detected</div></div>
+  </div>
+
+  <!-- Interactive Gauge & Flow Cards -->
+  <div class="sc-card mb-4">
+    <div class="sc-card-header">
+      <h2 class="sc-card-title"><i class="bi bi-speedometer text-cyan"></i> Drainage Condition Cards &amp; Water-Level Gauges</h2>
+    </div>
+    <div class="gauge-grid" id="drainGaugesGrid">
+      <div class="skeleton" style="height:180px;"></div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="dash-toolbar">
+    <div class="dash-filter-group">
+      <div class="dash-filter-item">
+        <label for="drainSearch">Search</label>
+        <input type="text" class="sc-input" id="drainSearch" placeholder="Zone, remarks, blockage...">
+      </div>
+      <div class="dash-filter-item">
+        <label for="drainLocFilter">Location</label>
+        <select class="sc-select" id="drainLocFilter"><option value="">All Zones</option></select>
+      </div>
+      <div class="dash-filter-item">
+        <label for="drainCondFilter">Condition</label>
+        <select class="sc-select" id="drainCondFilter">
+          <option value="">All Conditions</option>
+          <option value="normal">Normal</option>
+          <option value="warning">Warning</option>
+          <option value="critical">Critical</option>
+          <option value="blocked">Blocked</option>
+        </select>
+      </div>
+      <div class="dash-filter-item">
+        <label for="drainBlockFilter">Blockage</label>
+        <select class="sc-select" id="drainBlockFilter">
+          <option value="">Any Blockage</option>
+          <option value="clear">Clear</option>
+          <option value="partial">Partial</option>
+          <option value="blocked">Blocked</option>
+        </select>
+      </div>
+      <div class="dash-filter-item">
+        <label for="drainStartFilter">From</label>
+        <input type="datetime-local" class="sc-input" id="drainStartFilter">
+      </div>
+      <div class="dash-filter-item">
+        <label for="drainEndFilter">To</label>
+        <input type="datetime-local" class="sc-input" id="drainEndFilter">
+      </div>
+      <button type="button" class="btn-outline-sc" id="drainApplyBtn" style="padding:0.48rem 0.85rem;font-size:0.83rem;">Apply</button>
+      <button type="button" class="btn-outline-sc" id="drainClearBtn" style="padding:0.48rem 0.75rem;font-size:0.83rem;">Clear</button>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="grid-2 mb-4">
+    <div class="sc-card">
+      <div class="sc-card-header"><h2 class="sc-card-title"><i class="bi bi-graph-up text-blue"></i> Water-Level &amp; Flow-Rate History</h2></div>
+      <div class="chart-canvas-wrap">
+        <canvas id="drainHistoryChart"></canvas>
+        <div class="chart-empty-state" id="drainHistoryEmpty">No historical drainage readings yet.</div>
+      </div>
+    </div>
+    <div class="sc-card">
+      <div class="sc-card-header"><h2 class="sc-card-title"><i class="bi bi-bar-chart-steps text-cyan"></i> Location Capacity Comparison</h2></div>
+      <div class="chart-canvas-wrap">
+        <canvas id="drainCompareChart"></canvas>
+        <div class="chart-empty-state" id="drainCompareEmpty">No location comparison records yet.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- History Table -->
+  <div class="sc-card">
+    <div class="sc-card-header">
+      <h2 class="sc-card-title"><i class="bi bi-clock-history text-cyan"></i> Drainage Measurement History</h2>
+      <span class="sc-badge sc-badge-cyan" id="drainTotalBadge">0 records</span>
+    </div>
+    <div class="sc-table-wrap">
+      <table class="sc-table">
+        <thead>
+          <tr>
+            <th class="sortable" data-sort="recorded_at">Recorded <i class="bi bi-arrow-down-up"></i></th>
+            <th class="sortable" data-sort="location_code">Location <i class="bi bi-arrow-down-up"></i></th>
+            <th class="sortable" data-sort="water_level_cm">Level (cm) <i class="bi bi-arrow-down-up"></i></th>
+            <th class="sortable" data-sort="flow_rate_lps">Flow (L/s) <i class="bi bi-arrow-down-up"></i></th>
+            <th class="sortable" data-sort="capacity_utilization_pct">Load % <i class="bi bi-arrow-down-up"></i></th>
+            <th class="sortable" data-sort="blockage_pct">Blockage <i class="bi bi-arrow-down-up"></i></th>
+            <th>Condition</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="drainTableBody">
+          <tr><td colspan="8" class="py-4"><div class="skeleton"></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pagination-bar">
+      <span id="drainPageInfo">Page 1 of 1</span>
+      <div style="display:flex;gap:0.45rem;">
+        <button type="button" class="btn-outline-sc" id="drainPrevBtn" style="padding:0.32rem 0.7rem;font-size:0.78rem;">&larr; Prev</button>
+        <button type="button" class="btn-outline-sc" id="drainNextBtn" style="padding:0.32rem 0.7rem;font-size:0.78rem;">Next &rarr;</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+  <script src="{{ url_for('static', filename='js/drainage.js') }}" defer></script>
+{% endblock %}

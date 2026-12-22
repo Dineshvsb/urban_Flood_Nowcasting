@@ -1,0 +1,100 @@
+{% extends "app_layout.html" %}
+{% block title %}Flood Alert Center{% endblock %}
+{% block content %}
+<div id="alertsCenterRoot" data-user-role="{{ current_user.role if current_user else 'viewer' }}">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem;margin-bottom:1rem;">
+    <div class="sc-tabs" style="border:none;padding:0;margin:0;" role="tablist">
+      <button type="button" class="sc-tab-btn active" data-status-tab="">All Alerts</button>
+      <button type="button" class="sc-tab-btn" data-status-tab="unresolved">Unresolved</button>
+      <button type="button" class="sc-tab-btn" data-status-tab="resolved">Resolved</button>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:0.55rem;">
+      <button type="button" class="btn-outline-sc" id="alertExportBtn" style="padding:0.48rem 0.85rem;font-size:0.83rem;">
+        <i class="bi bi-download"></i><span>Export Alert History</span>
+      </button>
+      <button type="button" class="btn-outline-sc" id="alertRefreshBtn" style="padding:0.48rem 0.85rem;font-size:0.83rem;">
+        <i class="bi bi-arrow-clockwise"></i><span>Refresh</span>
+      </button>
+      {% if current_user and current_user.role in ('admin', 'operator') %}
+      <button type="button" class="btn-cyan" id="alertEvaluateBtn" style="padding:0.48rem 0.95rem;font-size:0.83rem;">
+        <i class="bi bi-radar"></i><span>Evaluate Conditions</span>
+      </button>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="dash-toolbar">
+    <div class="dash-filter-group">
+      <div class="dash-filter-item">
+        <label for="alertSearch">Search</label>
+        <input type="text" class="sc-input" id="alertSearch" placeholder="Title, reason, zone...">
+      </div>
+      <div class="dash-filter-item">
+        <label for="alertSeverityFilter">Severity</label>
+        <select class="sc-select" id="alertSeverityFilter">
+          <option value="">All Severities</option>
+          <option value="emergency">Emergency</option>
+          <option value="warning">Warning</option>
+          <option value="watch">Watch</option>
+          <option value="advisory">Advisory</option>
+        </select>
+      </div>
+      <div class="dash-filter-item">
+        <label for="alertTypeFilter">Alert Type</label>
+        <select class="sc-select" id="alertTypeFilter">
+          <option value="">All Types</option>
+          <option value="high_flood_probability">High flood probability</option>
+          <option value="medium_flood_risk">Medium flood risk</option>
+          <option value="drainage_blockage">Drainage blockage</option>
+          <option value="critical_water_level">Critical water level</option>
+          <option value="abnormal_drainage_flow">Abnormal drainage flow</option>
+        </select>
+      </div>
+      <div class="dash-filter-item">
+        <label for="alertLocFilter">Location</label>
+        <select class="sc-select" id="alertLocFilter"><option value="">All Zones</option></select>
+      </div>
+      <button type="button" class="btn-outline-sc" id="alertApplyBtn" style="padding:0.48rem 0.85rem;font-size:0.83rem;">Apply</button>
+      <button type="button" class="btn-outline-sc" id="alertClearBtn" style="padding:0.48rem 0.75rem;font-size:0.83rem;">Clear</button>
+    </div>
+  </div>
+
+  <!-- Alert Table -->
+  <div class="sc-card">
+    <div class="sc-card-header">
+      <h2 class="sc-card-title"><i class="bi bi-bell-fill text-red"></i> Flood Alerts</h2>
+      <span class="sc-badge sc-badge-cyan" id="alertTotalBadge">0 alerts</span>
+    </div>
+    <div class="sc-table-wrap">
+      <table class="sc-table">
+        <thead>
+          <tr>
+            <th class="sortable" data-sort="triggered_at">Triggered <i class="bi bi-arrow-down-up"></i></th>
+            <th class="sortable" data-sort="location_code">Location <i class="bi bi-arrow-down-up"></i></th>
+            <th class="sortable" data-sort="alert_type">Alert Type <i class="bi bi-arrow-down-up"></i></th>
+            <th class="sortable" data-sort="severity">Severity <i class="bi bi-arrow-down-up"></i></th>
+            <th>Title / Reason</th>
+            <th class="sortable" data-sort="status">Status <i class="bi bi-arrow-down-up"></i></th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="alertsTableBody">
+          <tr><td colspan="7" class="py-4"><div class="skeleton"></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pagination-bar">
+      <span id="alertPageInfo">Page 1 of 1</span>
+      <div style="display:flex;gap:0.45rem;">
+        <button type="button" class="btn-outline-sc" id="alertPrevBtn" style="padding:0.32rem 0.7rem;font-size:0.78rem;">&larr; Prev</button>
+        <button type="button" class="btn-outline-sc" id="alertNextBtn" style="padding:0.32rem 0.7rem;font-size:0.78rem;">Next &rarr;</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+  <script src="{{ url_for('static', filename='js/alerts.js') }}" defer></script>
+{% endblock %}

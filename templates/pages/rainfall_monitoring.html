@@ -1,0 +1,134 @@
+{% extends "app_layout.html" %}
+{% block title %}Rainfall Monitoring{% endblock %}
+{% block content %}
+<div id="rainfallRoot" data-user-role="{{ current_user.role if current_user else 'viewer' }}">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem;margin-bottom:1rem;">
+    <div class="origin-legend">
+      <span class="sc-badge sc-badge-cyan"><i class="bi bi-cloud-check"></i> Live API (Open-Meteo)</span>
+      <span class="sc-badge sc-badge-blue"><i class="bi bi-broadcast"></i> Sensor / Radar</span>
+      <span class="sc-badge sc-badge-green"><i class="bi bi-pencil-square"></i> Manual</span>
+      <span class="sc-badge sc-badge-orange"><i class="bi bi-cpu"></i> Simulated</span>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:0.55rem;">
+      <button type="button" class="btn-outline-sc" id="rainExportBtn" style="padding:0.48rem 0.85rem;font-size:0.83rem;">
+        <i class="bi bi-download"></i><span>Export CSV</span>
+      </button>
+      <button type="button" class="btn-outline-sc" id="rainRefreshBtn" style="padding:0.48rem 0.85rem;font-size:0.83rem;">
+        <i class="bi bi-arrow-clockwise"></i><span>Refresh</span>
+      </button>
+      {% if current_user and current_user.role in ('admin', 'operator') %}
+      <button type="button" class="btn-outline-sc" id="rainSyncBtn" style="padding:0.48rem 0.85rem;font-size:0.83rem;">
+        <i class="bi bi-cloud-arrow-down"></i><span>Sync Open-Meteo</span>
+      </button>
+      <button type="button" class="btn-cyan" id="rainAddBtn" style="padding:0.48rem 0.95rem;font-size:0.83rem;">
+        <i class="bi bi-plus-lg"></i><span>Add Measurement</span>
+      </button>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="dash-toolbar">
+    <div class="dash-filter-group">
+      <div class="dash-filter-item">
+        <label for="rainSearch">Search</label>
+        <input type="text" class="sc-input" id="rainSearch" placeholder="Zone, remarks, source...">
+      </div>
+      <div class="dash-filter-item">
+        <label for="rainLocFilter">Location</label>
+        <select class="sc-select" id="rainLocFilter"><option value="">All Zones</option></select>
+      </div>
+      <div class="dash-filter-item">
+        <label for="rainSourceFilter">Source</label>
+        <select class="sc-select" id="rainSourceFilter">
+          <option value="">All Sources</option>
+          <option value="api">Live API (Open-Meteo)</option>
+          <option value="sensor">Sensor</option>
+          <option value="radar">Radar</option>
+          <option value="manual">Manual</option>
+          <option value="simulated">Simulated</option>
+        </select>
+      </div>
+      <div class="dash-filter-item">
+        <label for="rainStartFilter">From</label>
+        <input type="datetime-local" class="sc-input" id="rainStartFilter">
+      </div>
+      <div class="dash-filter-item">
+        <label for="rainEndFilter">To</label>
+        <input type="datetime-local" class="sc-input" id="rainEndFilter">
+      </div>
+      <button type="button" class="btn-outline-sc" id="rainApplyBtn" style="padding:0.48rem 0.85rem;font-size:0.83rem;">Apply</button>
+      <button type="button" class="btn-outline-sc" id="rainClearBtn" style="padding:0.48rem 0.75rem;font-size:0.83rem;">Clear</button>
+    </div>
+  </div>
+
+  <!-- 4 Rainfall Charts -->
+  <div class="grid-2 mb-4">
+    <div class="sc-card">
+      <div class="sc-card-header"><h2 class="sc-card-title"><i class="bi bi-clock text-cyan"></i> Hourly Rainfall (mm)</h2></div>
+      <div class="chart-canvas-wrap">
+        <canvas id="rainHourlyChart"></canvas>
+        <div class="chart-empty-state" id="rainHourlyEmpty">No hourly rainfall records yet.</div>
+      </div>
+    </div>
+    <div class="sc-card">
+      <div class="sc-card-header"><h2 class="sc-card-title"><i class="bi bi-calendar-day text-blue"></i> Daily Rainfall (mm)</h2></div>
+      <div class="chart-canvas-wrap">
+        <canvas id="rainDailyChart"></canvas>
+        <div class="chart-empty-state" id="rainDailyEmpty">No daily rainfall records yet.</div>
+      </div>
+    </div>
+    <div class="sc-card">
+      <div class="sc-card-header"><h2 class="sc-card-title"><i class="bi bi-calendar-week text-green"></i> Weekly Rainfall (mm)</h2></div>
+      <div class="chart-canvas-wrap">
+        <canvas id="rainWeeklyChart"></canvas>
+        <div class="chart-empty-state" id="rainWeeklyEmpty">No weekly rainfall records yet.</div>
+      </div>
+    </div>
+    <div class="sc-card">
+      <div class="sc-card-header"><h2 class="sc-card-title"><i class="bi bi-bar-chart text-orange"></i> Location Comparison (mm)</h2></div>
+      <div class="chart-canvas-wrap">
+        <canvas id="rainCompareChart"></canvas>
+        <div class="chart-empty-state" id="rainCompareEmpty">No location comparison data yet.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Records Table -->
+  <div class="sc-card">
+    <div class="sc-card-header">
+      <h2 class="sc-card-title"><i class="bi bi-table text-cyan"></i> Rainfall Records</h2>
+      <span class="sc-badge sc-badge-cyan" id="rainTotalBadge">0 records</span>
+    </div>
+    <div class="sc-table-wrap">
+      <table class="sc-table">
+        <thead>
+          <tr>
+            <th class="sortable" data-sort="recorded_at">Recorded <i class="bi bi-arrow-down-up"></i></th>
+            <th class="sortable" data-sort="location_code">Location <i class="bi bi-arrow-down-up"></i></th>
+            <th class="sortable" data-sort="rainfall_mm_hr">Rainfall (mm) <i class="bi bi-arrow-down-up"></i></th>
+            <th class="sortable" data-sort="rainfall_24h_mm">24h Total <i class="bi bi-arrow-down-up"></i></th>
+            <th class="sortable" data-sort="source">Source / Origin <i class="bi bi-arrow-down-up"></i></th>
+            <th>Remarks</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="rainTableBody">
+          <tr><td colspan="7" class="py-4"><div class="skeleton"></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pagination-bar">
+      <span id="rainPageInfo">Page 1 of 1</span>
+      <div style="display:flex;gap:0.45rem;">
+        <button type="button" class="btn-outline-sc" id="rainPrevBtn" style="padding:0.32rem 0.7rem;font-size:0.78rem;">&larr; Prev</button>
+        <button type="button" class="btn-outline-sc" id="rainNextBtn" style="padding:0.32rem 0.7rem;font-size:0.78rem;">Next &rarr;</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+  <script src="{{ url_for('static', filename='js/rainfall.js') }}" defer></script>
+{% endblock %}

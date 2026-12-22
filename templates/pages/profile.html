@@ -1,0 +1,89 @@
+{% extends "app_layout.html" %}
+{% block title %}Profile & Security{% endblock %}
+{% block content %}
+<div class="grid-2">
+  <div class="sc-card">
+    <div class="sc-card-header">
+      <h2 class="sc-card-title"><i class="bi bi-person-badge text-cyan"></i> Account Identity</h2>
+      <span class="sc-badge sc-badge-blue">{{ current_user.role }}</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.25rem;">
+      <div class="avatar-circle" style="width:54px;height:54px;font-size:1.15rem;">{{ current_user.initials }}</div>
+      <div>
+        <div style="font-size:1.12rem;font-weight:700;">{{ current_user.full_name }}</div>
+        <div class="text-muted-sc">@{{ current_user.username }} · {{ current_user.email or "no email cached" }}</div>
+      </div>
+    </div>
+    <div style="background:var(--bg-input);border:1px solid var(--border-subtle);border-radius:var(--radius-sm);padding:0.9rem;font-size:0.85rem;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:0.4rem;">
+        <span class="text-muted-sc">Assigned Role</span><strong class="text-cyan">{{ current_user.role | upper }}</strong>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:0.4rem;">
+        <span class="text-muted-sc">Session Protection</span><span class="sc-badge sc-badge-green">HttpOnly · SameSite</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;">
+        <span class="text-muted-sc">CSRF Verification</span><span class="sc-badge sc-badge-green">Active</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="sc-card">
+    <div class="sc-card-header">
+      <h2 class="sc-card-title"><i class="bi bi-key-fill text-cyan"></i> Change Password</h2>
+    </div>
+
+    {% if profile_error %}
+      <div class="sc-alert sc-alert-error"><i class="bi bi-exclamation-octagon-fill"></i><div>{{ profile_error }}</div></div>
+    {% endif %}
+    {% if profile_success %}
+      <div class="sc-alert sc-alert-success"><i class="bi bi-check-circle-fill"></i><div>{{ profile_success }}</div></div>
+    {% endif %}
+
+    <form id="changePasswordForm" method="post" action="{{ url_for('web.profile') }}" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="mb-3">
+        <label class="sc-label" for="currentPassword">Current Password</label>
+        <div class="sc-input-wrap">
+          <input type="password" class="sc-input has-toggle" id="currentPassword" name="current_password" required>
+          <button type="button" class="pw-toggle-btn" data-toggle-password="currentPassword" aria-label="Show password"><i class="bi bi-eye"></i></button>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="sc-label" for="newPassword">New Password</label>
+        <div class="sc-input-wrap">
+          <input type="password" class="sc-input has-toggle" id="newPassword" name="new_password" required>
+          <button type="button" class="pw-toggle-btn" data-toggle-password="newPassword" aria-label="Show password"><i class="bi bi-eye"></i></button>
+        </div>
+        <div class="strength-meter">
+          <div class="strength-bars">
+            <div class="strength-bar" data-strength-bar="pwChangeStrength"></div>
+            <div class="strength-bar" data-strength-bar="pwChangeStrength"></div>
+            <div class="strength-bar" data-strength-bar="pwChangeStrength"></div>
+            <div class="strength-bar" data-strength-bar="pwChangeStrength"></div>
+          </div>
+          <div class="strength-label"><span>Strength</span><strong id="pwChangeStrengthLabel">Enter a password</strong></div>
+        </div>
+        <div class="field-error" id="newPasswordError"></div>
+      </div>
+
+      <div class="mb-3">
+        <label class="sc-label" for="confirmNewPassword">Confirm New Password</label>
+        <div class="sc-input-wrap">
+          <input type="password" class="sc-input has-toggle" id="confirmNewPassword" name="confirm_password" required>
+          <button type="button" class="pw-toggle-btn" data-toggle-password="confirmNewPassword" aria-label="Show password"><i class="bi bi-eye"></i></button>
+        </div>
+        <div class="field-error" id="confirmNewPasswordError"></div>
+      </div>
+
+      <button type="submit" class="btn-cyan" data-loading-text="Updating...">
+        <i class="bi bi-shield-check"></i><span>Update Password</span>
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+  <script src="{{ url_for('static', filename='js/auth.js') }}" defer></script>
+{% endblock %}

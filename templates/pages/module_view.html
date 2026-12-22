@@ -1,0 +1,30 @@
+{% extends "app_layout.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block content %}
+<div class="sc-card" id="moduleViewRoot" data-module="{{ module_key }}" data-endpoint="{{ api_endpoint }}">
+  <div class="sc-card-header" style="flex-wrap:wrap;">
+    <div>
+      <h2 class="sc-card-title"><i class="bi bi-layers text-cyan"></i> {{ page_title }}</h2>
+      <div class="text-muted-sc" style="font-size:0.8rem;margin-top:0.15rem;">Source: <code>{{ api_endpoint }}</code></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:0.65rem;">
+      <span class="sc-badge sc-badge-cyan" id="moduleRecordCount">Loading...</span>
+      <button type="button" class="btn-outline-sc" id="moduleRefreshBtn">
+        <i class="bi bi-arrow-clockwise"></i><span>Refresh</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="sc-table-wrap">
+    <table class="sc-table">
+      <thead id="moduleTableHead"></thead>
+      <tbody id="moduleTableBody">
+        <tr><td class="py-4"><div class="skeleton"></div></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+  <script src="{{ url_for('static', filename='js/module_view.js') }}" defer></script>
+{% endblock %}

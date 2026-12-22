@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Sign In{% endblock %}
+{% block body %}
+<div class="auth-page">
+  <aside class="auth-visual">
+    <div>
+      <a href="{{ url_for('web.landing') }}" class="brand-link">
+        <span class="brand-mark"><i class="bi bi-water"></i></span>
+        <span class="brand-text-wrap">
+          <span class="brand-title">UrbanFlood IQ</span>
+          <span class="brand-sub">Smart City Disaster Intelligence</span>
+        </span>
+      </a>
+    </div>
+
+    <div>
+      <span class="sc-badge sc-badge-cyan mb-3"><i class="bi bi-shield-lock"></i> Zero-Trust Portal</span>
+      <h1 style="font-size:2.1rem;line-height:1.18;margin:0.6rem 0 0.85rem;">Coordinate urban flood response in real time.</h1>
+      <p class="text-muted-sc" style="max-width:420px;margin:0;">
+        Sign in with your assigned municipal credentials to monitor coupled rainfall-drainage telemetry, execute nowcasts, and govern active alerts.
+      </p>
+    </div>
+
+    <div class="text-muted-sc" style="font-size:0.8rem;">
+      <i class="bi bi-lock-fill text-cyan"></i> Protected by Werkzeug hashing, HttpOnly SameSite sessions, and per-session CSRF tokens.
+    </div>
+  </aside>
+
+  <main class="auth-form-pane">
+    <div class="auth-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;">
+        <div>
+          <h2 style="margin:0;font-size:1.45rem;">Welcome back</h2>
+          <p class="text-muted-sc" style="margin:0.2rem 0 0;font-size:0.86rem;">Sign in to your operations workspace</p>
+        </div>
+        <a href="{{ url_for('web.landing') }}" class="btn-icon" title="Back to home" aria-label="Back to home">
+          <i class="bi bi-house"></i>
+        </a>
+      </div>
+
+      {% if error_message %}
+        <div class="sc-alert sc-alert-error" role="alert">
+          <i class="bi bi-exclamation-octagon-fill"></i>
+          <div>{{ error_message }}</div>
+        </div>
+      {% endif %}
+
+      <form id="loginForm" method="post" action="{{ url_for('web.login') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ next_url or '' }}">
+
+        <div class="mb-3">
+          <label class="sc-label" for="loginIdentifier">Email or Username</label>
+          <input
+            type="text"
+            class="sc-input"
+            id="loginIdentifier"
+            name="identifier"
+            value="{{ form_identifier or '' }}"
+            autocomplete="username"
+            placeholder="operator@city.gov or username"
+            required
+          >
+          <div class="field-error" id="loginIdentifierError"></div>
+        </div>
+
+        <div class="mb-3">
+          <label class="sc-label" for="loginPassword">Password</label>
+          <div class="sc-input-wrap">
+            <input
+              type="password"
+              class="sc-input has-toggle"
+              id="loginPassword"
+              name="password"
+              autocomplete="current-password"
+              placeholder="Enter your password"
+              required
+            >
+            <button type="button" class="pw-toggle-btn" data-toggle-password="loginPassword" aria-label="Show password">
+              <i class="bi bi-eye"></i>
+            </button>
+          </div>
+          <div class="field-error" id="loginPasswordError"></div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;">
+          <label style="display:inline-flex;align-items:center;gap:0.5rem;font-size:0.84rem;color:var(--text-secondary);cursor:pointer;">
+            <input type="checkbox" name="remember_me" value="on" {% if form_remember %}checked{% endif %} style="accent-color:var(--accent-cyan);">
+            <span>Keep me signed in (14 days)</span>
+          </label>
+        </div>
+
+        <button type="submit" class="btn-cyan" style="width:100%;" data-loading-text="Signing in...">
+          <i class="bi bi-box-arrow-in-right"></i><span>Sign In</span>
+        </button>
+      </form>
+
+      <div style="text-align:center;margin-top:1.35rem;font-size:0.86rem;" class="text-muted-sc">
+        New operator or analyst?
+        <a href="{{ url_for('web.register') }}" style="font-weight:600;">Create an account</a>
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}
+{% block extra_js %}
+  <script src="{{ url_for('static', filename='js/auth.js') }}" defer></script>
+{% endblock %}

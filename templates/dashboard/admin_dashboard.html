@@ -1,0 +1,213 @@
+{% extends "app_layout.html" %}
+{% block title %}Admin Command Center{% endblock %}
+{% block content %}
+<div id="adminRoot" data-initial-tab="{{ admin_focus or 'overview' }}">
+  <!-- 6 Admin Dashboard KPIs -->
+  <div class="kpi-grid-6 mb-4">
+    <div class="kpi-card" style="--kpi-accent:var(--accent-cyan);">
+      <div class="kpi-label">Registered Users</div>
+      <div class="kpi-value" id="statUsers">—</div>
+      <div class="kpi-sub" id="statUsersSub">Active accounts</div>
+    </div>
+    <div class="kpi-card" style="--kpi-accent:var(--accent-blue);">
+      <div class="kpi-label">Monitoring Locations</div>
+      <div class="kpi-value" id="statLocations">—</div>
+      <div class="kpi-sub" id="statLocationsSub">Active drainage basins</div>
+    </div>
+    <div class="kpi-card" style="--kpi-accent:var(--status-green);">
+      <div class="kpi-label">Rainfall Records</div>
+      <div class="kpi-value" id="statRainfall">—</div>
+      <div class="kpi-sub">Total measurements</div>
+    </div>
+    <div class="kpi-card" style="--kpi-accent:var(--accent-blue);">
+      <div class="kpi-label">Drainage Records</div>
+      <div class="kpi-value" id="statDrainage">—</div>
+      <div class="kpi-sub">Total telemetry rows</div>
+    </div>
+    <div class="kpi-card" style="--kpi-accent:var(--status-orange);">
+      <div class="kpi-label">Flood Predictions</div>
+      <div class="kpi-value" id="statPredictions">—</div>
+      <div class="kpi-sub" id="statModelSub">Model version</div>
+    </div>
+    <div class="kpi-card" style="--kpi-accent:var(--status-red);">
+      <div class="kpi-label">Unresolved Alerts</div>
+      <div class="kpi-value text-red" id="statAlerts">—</div>
+      <div class="kpi-sub">Active &amp; acknowledged</div>
+    </div>
+  </div>
+
+  <div class="sc-card">
+    <div class="sc-tabs" role="tablist">
+      <button type="button" class="sc-tab-btn" data-admin-tab="overview" role="tab"><i class="bi bi-database-check"></i> System &amp; DB</button>
+      <button type="button" class="sc-tab-btn" data-admin-tab="users" role="tab"><i class="bi bi-people-fill"></i> Users</button>
+      <button type="button" class="sc-tab-btn" data-admin-tab="locations" role="tab"><i class="bi bi-geo-alt-fill"></i> Locations</button>
+      <button type="button" class="sc-tab-btn" data-admin-tab="operations" role="tab"><i class="bi bi-activity"></i> Alerts &amp; Predictions</button>
+      <button type="button" class="sc-tab-btn" data-admin-tab="config" role="tab"><i class="bi bi-sliders"></i> Thresholds</button>
+      <button type="button" class="sc-tab-btn" data-admin-tab="reports" role="tab"><i class="bi bi-file-earmark-pdf"></i> Reports</button>
+      <button type="button" class="sc-tab-btn" data-admin-tab="logs" role="tab"><i class="bi bi-journal-text"></i> Audit Logs</button>
+    </div>
+
+    <!-- System & DB Browser -->
+    <div class="sc-tab-panel" data-admin-panel="overview">
+      <div class="sc-table-wrap mb-4">
+        <table class="sc-table">
+          <thead><tr><th>Table</th><th>Engine</th><th>Columns</th><th>Foreign Keys</th><th>Indexes</th><th>Est. Rows</th></tr></thead>
+          <tbody id="adminDbStatus"><tr><td colspan="6" class="py-3"><div class="skeleton"></div></td></tr></tbody>
+        </table>
+      </div>
+      <div style="border-top:1px solid var(--border-subtle);padding-top:1rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.65rem;margin-bottom:0.85rem;">
+          <h3 style="margin:0;font-size:0.98rem;"><i class="bi bi-table text-cyan"></i> Read-Only Database Record Browser</h3>
+          <div style="display:flex;gap:0.5rem;align-items:center;">
+            <select class="sc-select" id="adminTableSelect" style="width:190px;padding:0.4rem 0.65rem;">
+              <option value="locations">locations</option>
+              <option value="users">users (safe columns)</option>
+              <option value="rainfall_data">rainfall_data</option>
+              <option value="drainage_data">drainage_data</option>
+              <option value="flood_predictions">flood_predictions</option>
+              <option value="flood_alerts">flood_alerts</option>
+              <option value="flood_history">flood_history</option>
+              <option value="admin_logs">admin_logs</option>
+            </select>
+            <button type="button" class="btn-outline-sc" id="adminBrowseBtn" style="padding:0.4rem 0.75rem;font-size:0.8rem;">Load</button>
+          </div>
+        </div>
+        <div class="sc-table-wrap">
+          <table class="sc-table"><thead id="adminBrowseHead"></thead><tbody id="adminBrowseBody"><tr><td class="text-muted-sc py-3">Select a table and click Load.</td></tr></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Users Management -->
+    <div class="sc-tab-panel" data-admin-panel="users">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.65rem;">
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+          <input type="text" class="sc-input" id="adminUserSearch" placeholder="Search name, username, email..." style="width:240px;padding:0.42rem 0.7rem;">
+          <select class="sc-select" id="adminUserRoleFilter" style="width:140px;padding:0.42rem 0.65rem;">
+            <option value="">All Roles</option>
+            <option value="admin">admin</option>
+            <option value="operator">operator</option>
+            <option value="viewer">viewer</option>
+          </select>
+          <button type="button" class="btn-outline-sc" id="adminUserFilterBtn" style="padding:0.42rem 0.75rem;font-size:0.8rem;">Search</button>
+        </div>
+        <button type="button" class="btn-cyan" id="openCreateUserBtn"><i class="bi bi-person-plus-fill"></i><span>Create User</span></button>
+      </div>
+      <div class="sc-table-wrap">
+        <table class="sc-table">
+          <thead><tr><th>Account</th><th>Role</th><th>Status</th><th>Last Login</th><th>Actions</th></tr></thead>
+          <tbody id="adminUsersBody"><tr><td colspan="5" class="py-3"><div class="skeleton"></div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Locations Management -->
+    <div class="sc-tab-panel" data-admin-panel="locations">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.65rem;">
+        <div class="text-muted-sc" style="font-size:0.86rem;">Add, edit coordinates/thresholds, deactivate, or inspect locations on the GIS map.</div>
+        <div style="display:flex;gap:0.55rem;">
+          <a href="{{ url_for('web.gis_map_view') }}" class="btn-outline-sc"><i class="bi bi-map"></i><span>Open GIS Map</span></a>
+          <button type="button" class="btn-cyan" id="openCreateLocBtn"><i class="bi bi-plus-lg"></i><span>Add Location</span></button>
+        </div>
+      </div>
+      <div class="sc-table-wrap">
+        <table class="sc-table">
+          <thead><tr><th>Code</th><th>Name / District</th><th>Coordinates</th><th>Capacity (L/s)</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="adminLocationsBody"><tr><td colspan="6" class="py-3"><div class="skeleton"></div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Alerts & Predictions Management -->
+    <div class="sc-tab-panel" data-admin-panel="operations">
+      <div class="grid-2">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.65rem;">
+            <h3 style="margin:0;font-size:0.96rem;"><i class="bi bi-bell-fill text-red"></i> Manage Unresolved Alerts</h3>
+            <a href="{{ url_for('web.alerts_view') }}" style="font-size:0.8rem;">Full Alert Center &rarr;</a>
+          </div>
+          <div id="adminAlertsWrap" class="text-muted-sc">Loading...</div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.65rem;">
+            <h3 style="margin:0;font-size:0.96rem;"><i class="bi bi-graph-up text-cyan"></i> Recent Prediction History</h3>
+            <a href="{{ url_for('web.predictions_view') }}" style="font-size:0.8rem;">Prediction Engine &rarr;</a>
+          </div>
+          <div class="sc-table-wrap">
+            <table class="sc-table">
+              <thead><tr><th>Zone</th><th>Prob</th><th>Risk</th><th>Model</th></tr></thead>
+              <tbody id="adminPredsBody"><tr><td colspan="4" class="py-3"><div class="skeleton"></div></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Threshold Config -->
+    <div class="sc-tab-panel" data-admin-panel="config">
+      <div class="sc-table-wrap">
+        <table class="sc-table">
+          <thead><tr><th>Key</th><th>Type</th><th>Value</th><th>Action</th></tr></thead>
+          <tbody id="adminConfigBody"><tr><td colspan="4" class="py-3"><div class="skeleton"></div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Reporting Center (CSV & PDF) -->
+    <div class="sc-tab-panel" data-admin-panel="reports">
+      <div class="dash-toolbar" style="margin-bottom:1.1rem;background:var(--bg-input);">
+        <div class="dash-filter-group">
+          <div class="dash-filter-item">
+            <label for="repLocFilter">Location Filter (optional)</label>
+            <select class="sc-select" id="repLocFilter"><option value="">All Zones</option></select>
+          </div>
+          <div class="dash-filter-item">
+            <label for="repStartFilter">From (optional)</label>
+            <input type="datetime-local" class="sc-input" id="repStartFilter">
+          </div>
+          <div class="dash-filter-item">
+            <label for="repEndFilter">To (optional)</label>
+            <input type="datetime-local" class="sc-input" id="repEndFilter">
+          </div>
+        </div>
+      </div>
+      <div class="grid-3">
+        {% for key, title, desc, icon in [
+          ('rainfall', 'Rainfall Report', 'Measurements, sources, remarks & timestamps from MySQL.', 'bi-cloud-rain-heavy'),
+          ('drainage', 'Drainage Report', 'Levels, flow rates, utilization %, blockage & pumps.', 'bi-diagram-3'),
+          ('predictions', 'Flood Prediction Report', 'Probabilities, risk labels, depth & model versions.', 'bi-activity'),
+          ('alerts', 'Flood Alert Report', 'Alert types, severities, reasons & resolution history.', 'bi-bell'),
+          ('locations', 'Location Summary Report', 'Counts, unresolved alerts & latest probability per zone.', 'bi-geo-alt')
+        ] %}
+        <div class="sc-card" style="background:var(--bg-input);">
+          <div class="kpi-icon mb-2"><i class="bi {{ icon }}"></i></div>
+          <h3 style="margin:0.35rem 0;font-size:0.98rem;">{{ title }}</h3>
+          <p class="text-muted-sc" style="font-size:0.81rem;margin:0 0 1rem;">{{ desc }}</p>
+          <div style="display:flex;gap:0.5rem;">
+            <button type="button" class="btn-outline-sc" style="flex:1;padding:0.42rem 0.65rem;font-size:0.8rem;" data-export-report="{{ key }}" data-format="csv">
+              <i class="bi bi-filetype-csv"></i> CSV
+            </button>
+            <button type="button" class="btn-cyan" style="flex:1;padding:0.42rem 0.65rem;font-size:0.8rem;" data-export-report="{{ key }}" data-format="pdf">
+              <i class="bi bi-file-earmark-pdf"></i> PDF
+            </button>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Audit Logs -->
+    <div class="sc-tab-panel" data-admin-panel="logs">
+      <div class="sc-table-wrap">
+        <table class="sc-table">
+          <thead><tr><th>Timestamp</th><th>User</th><th>Action</th><th>Entity</th><th>Status</th></tr></thead>
+          <tbody id="adminLogsBody"><tr><td colspan="5" class="py-3"><div class="skeleton"></div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+  <script src="{{ url_for('static', filename='js/admin.js') }}" defer></script>
+{% endblock %}
